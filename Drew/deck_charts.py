@@ -218,26 +218,17 @@ bins = [-1, 1 / 24, 1, 7, 30, 10**6]
 buckets = ["Under 1 hour", "1 hour – 1 day", "1 – 7 days", "7 – 30 days", "Over 30 days"]
 fig, axes = plt.subplots(1, 2, figsize=WIDE, layout="constrained", sharey=True)
 for ax, (name, (d, color)) in zip(axes, data.items()):
-    d = d.copy()
     gap = (pd.to_datetime(d["Date sent to company"]) - pd.to_datetime(d["Date received"])).dt.total_seconds() / 86400
-    d["bucket"] = pd.cut(gap, bins, labels=buckets)
-    frames = {"All companies": (d, color),
-              "Without the two labels": (d.loc[~d["Company"].isin(TOP_LABELS)], GRAY)}
-    xmax = 0
-    for i, (label, (f, c)) in enumerate(frames.items()):
-        g = f.groupby("bucket", observed=False)["late"].agg(late="sum", n="count")
-        g["rate"] = g["late"] / g["n"]
-        xmax = max(xmax, g["rate"].max())
-        pos = [p + (i - 0.5) * 0.42 for p in range(len(buckets))]
-        bars = ax.barh(pos, g["rate"], height=0.38, color=c, label=label)
-        for b, (_, r) in zip(bars, g.iterrows()):
-            ax.text(b.get_width(), b.get_y() + b.get_height() / 2,
-                    f"  {r['rate']:.1%}  ({int(r['late'])} of {int(r['n']):,})", va="center", fontsize=LABEL - 3, color=INK)
-    ax.set_xlim(0, xmax * 2.0)
+    g = d.groupby(pd.cut(gap, bins, labels=buckets), observed=False)["late"].agg(late="sum", n="count")
+    g["rate"] = g["late"] / g["n"]
+    bars = ax.barh(range(len(buckets)), g["rate"], color=color, height=0.62)
+    for b, (_, r) in zip(bars, g.iterrows()):
+        ax.text(b.get_width(), b.get_y() + b.get_height() / 2,
+                f"  {r['rate']:.1%}  ({int(r['late'])} of {int(r['n']):,})", va="center", fontsize=LABEL - 1, color=INK)
+    ax.set_xlim(0, g["rate"].max() * 1.6)
     ax.set_title(f"{name} (n={len(d):,})", loc="left", fontsize=18, fontweight="bold", color=INK)
-    ax.xaxis.set_major_formatter(PercentFormatter(1, decimals=0 if xmax > 0.1 else 1))
+    ax.xaxis.set_major_formatter(PercentFormatter(1, decimals=0 if g["rate"].max() > 0.1 else 1))
     ax.locator_params(axis="x", nbins=4)
-    ax.legend(loc="upper right", frameon=False, fontsize=15)
     style(ax)
 axes[0].set_yticks(range(len(buckets)), buckets)
 axes[0].invert_yaxis()
