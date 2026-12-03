@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Group 7 Final Report: Debt Collection Complaints</title>
+<style>
+  @page { size: Letter; margin: 0.9in 0.85in 0.85in 0.85in;
+          @bottom-center { content: counter(page); font: 10pt Georgia, serif; color: #555; } }
+  body { font-family: Georgia, "Times New Roman", serif; font-size: 11pt; line-height: 1.45; color: #1b1f2a; }
+  h1 { font-size: 21pt; margin: 0 0 4pt; text-align: center; font-weight: normal; }
+  .sub { text-align: center; font-size: 12.5pt; margin: 0 0 10pt; }
+  .names { text-align: center; margin: 0 0 4pt; }
+  .meta { text-align: center; color: #555; font-size: 10pt; margin-bottom: 18pt; }
+  h2 { font-size: 14pt; color: #1F4A8F; margin: 18pt 0 6pt; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 20pt; }
+  li { margin-bottom: 3pt; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.8pt; margin: 4pt 0 10pt; }
+  tr { break-inside: avoid; }
+  th, td { border-bottom: 1px solid #d5d9e2; padding: 4pt 6pt; text-align: left; vertical-align: top; }
+  th { background: #eef2f9; font-weight: bold; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  figure img.half { width: 100%; }
+  figcaption { font-size: 9.6pt; color: #333; margin-top: 4pt; }
+  figcaption b { color: #1b1f2a; }
+  .key { border-left: 3px solid #2A5DB0; background: #f3f6fb; padding: 6pt 10pt; margin: 6pt 0 10pt; break-inside: avoid; }
+  .small { font-size: 9.6pt; color: #444; }
+  .pb { break-before: page; }
+  a { color: #1F4A8F; }
+  code { font-family: Menlo, monospace; font-size: 9pt; }
+</style>
+</head>
+<body>
+
+<h1>Debt Collection Complaints: Federal Student Loans vs. Credit Cards</h1>
+<p class="sub">Which issues consumers report most, and how company responses differ</p>
+<p class="names">Andrew (Drew) Thomasson &nbsp;·&nbsp; Munim Rahman &nbsp;·&nbsp; Zarek Johnson &nbsp;·&nbsp; Sami Momin</p>
+<p class="meta">DSCI 3780 Fundamentals of Data Science · Group 7 · Fall 2026 · Final Project Report</p>
+
+<h2>1. Problem</h2>
+<p>We used the Consumer Financial Protection Bureau (CFPB) Consumer Complaint Database to compare two kinds of debt collection complaints: <b>federal student loan debt</b> and <b>credit card debt</b>. Our project is based on project example 4, “Consumer complaints and company responses.” We asked three questions:</p>
+<ol>
+  <li><b>Which issues come up most?</b> The most common complaint issues and sub-issues for each debt type.</li>
+  <li><b>How do responses differ?</b> How companies closed complaints, and whether they answered on time.</li>
+  <li><b>What explains the differences?</b> Whether the issue, location, submission channel, forwarding delay, company size or the company itself accounts for them. We added this question after the data showed a large gap in on-time responses.</li>
+</ol>
+<p>Why it matters: someone choosing a lender or a card can see which companies people complain about and which ones do not answer on time. For companies and regulators, it shows where responses fall short.</p>
+
+<h2>2. Data</h2>
+<p><b>Source.</b> CFPB Consumer Complaint Database, filtered to Product = “Debt collection” and two sub-products: “Federal student loan debt” and “Credit card debt.” Both exports cover complaints received <b>October 27, 2025 to October 26, 2026</b> (one full year). They were downloaded and added to our GitHub repository by November 23, 2026.</p>
+<p><b>What one row is.</b> One published complaint filed by a consumer with the CFPB.</p>
+<p><b>Population.</b> These are only people who chose to file a complaint. They are not a random sample of all borrowers or cardholders.</p>
+
+<table>
+  <tr><th></th><th class="n">Federal student loan debt</th><th class="n">Credit card debt</th></tr>
+  <tr><td>Complaints (rows)</td><td class="n">730</td><td class="n">35,912</td></tr>
+  <tr><td>Columns</td><td class="n">15</td><td class="n">15</td></tr>
+  <tr><td>Companies named</td><td class="n">97</td><td class="n">843</td></tr>
+  <tr><td>Complaints answered late (Timely response? = No)</td><td class="n">171 (23.4%)</td><td class="n">498 (1.4%)</td></tr>
+</table>
+<p>The credit card file is about 49 times larger. Adding the two together would mostly describe credit cards, so every comparison in this report is a percentage within each debt type, shown with its count.</p>
+
+<h3>Variables</h3>
+<p>All 15 columns are text or dates except the ID. Most are categorical.</p>
+<table>
+  <tr><th>Column</th><th>Type</th><th>What it records</th></tr>
+  <tr><td>Date received</td><td>Date-time</td><td>When the CFPB received the complaint</td></tr>
+  <tr><td>Date sent to company</td><td>Date-time</td><td>When the CFPB forwarded it to the company. Same day for 82% (student loan) and 92% (credit card), but up to 82 and 193 days later.</td></tr>
+  <tr><td>Product / Sub-product</td><td>Categorical</td><td>Always “Debt collection” / the file’s debt type, so they carry no information within one file</td></tr>
+  <tr><td>Issue / Sub-issue</td><td>Categorical</td><td>What the complaint is about: 7 issues; 25 (student loan) and 29 (credit card) sub-issues</td></tr>
+  <tr><td>Company</td><td>Categorical</td><td>The company the complaint is about</td></tr>
+  <tr><td>State, ZIP code</td><td>Categorical (text)</td><td>Where the consumer lives. Some ZIP codes are partly hidden by the CFPB (for example <code>301XX</code>), so ZIP is read as text.</td></tr>
+  <tr><td>Submitted via</td><td>Categorical</td><td>Web, phone, postal mail or referral</td></tr>
+  <tr><td>Tags</td><td>Categorical</td><td>Servicemember or older American; “None” for about 9 in 10 complaints</td></tr>
+  <tr><td>Company response to consumer</td><td>Categorical</td><td>5 outcomes: closed with explanation, with non-monetary relief, with monetary relief, untimely response, in progress</td></tr>
+  <tr><td>Company public response</td><td>Categorical</td><td>Optional public statement by the company; mostly “None”</td></tr>
+  <tr><td>Timely response?</td><td>Yes / No</td><td>Whether the company answered on time. <b>“Late” in this report means No.</b></td></tr>
+  <tr><td>Complaint ID</td><td>Identifier</td><td>One per row, never repeated. Treated as text, not a number.</td></tr>
+</table>
+
+<h2>3. Data Preparation</h2>
+<p>Our cleaning follows <code>ZJ_Project/Credit_Card_Debt_Cleaning.ipynb</code> (credit card file) and <code>Drew/Federal_Student_Loan_Debt_Complaints.ipynb</code> (student loan file). We never overwrote the raw files, and we did not remove a complaint just because it had a blank or looked unusual.</p>
+
+<figure>
+  <img class="half" src="../Drew/deck_charts/excel_blank_rows.png" alt="Excel screenshot of the raw credit card file with a blank row after every complaint">
+  <figcaption><b>Figure 1.</b> One downloaded copy of <code>credit_card_debt.csv</code> opened in Excel (rows 1–18). There is a blank row after every complaint, and the Tags column holds the word “None.” Not every copy had blank rows; the files in our repository do not.</figcaption>
+</figure>
+
+<table>
+  <tr><th>What we found</th><th>What we did</th><th>Effect on the data</th></tr>
+  <tr><td>Some downloaded copies had an empty row after every complaint</td><td>Dropped fully empty rows</td><td>No complaints lost. The repository copies already have 730 and 35,912 rows.</td></tr>
+  <tr><td>A second copy of the student loan file had the same 730 complaint IDs plus 730 empty rows, and 45 ZIP codes that lost their leading zeros</td><td>Used the shared project CSV and read ZIP codes as text</td><td>Avoided counting complaints twice and keeping wrong ZIP codes</td></tr>
+  <tr><td>No repeated Complaint IDs and no fully duplicated rows in either file</td><td>Nothing removed</td><td>None</td></tr>
+  <tr><td>Pandas reads the text “None” as missing. Tags looks 90% (student loan) and 88.5% (credit card) missing; Company public response 85.1% and 78.8%.</td><td>Labeled as “No tag” and “No public response” instead of dropping</td><td>Dropping every row with any blank would have removed 98.9% of the student loan file and 97.4% of the credit card file</td></tr>
+  <tr><td>A few blank State (0.5% / 0.2%) and ZIP code (0.3% / 0.9%) values</td><td>Labeled “Unknown”</td><td>Rows kept</td></tr>
+  <tr><td>Dates stored as text</td><td>Converted to date-times and created <b>days to company</b> (date sent minus date received)</td><td>Allows the forwarding-delay check</td></tr>
+  <tr><td>Inconsistent labels in the credit card file: one territory spelled out in full; “Ragan &amp; Ragan, PC” vs. “Ragan &amp; Ragan, P.C.”</td><td>Recoded to the two-letter code “UM”; merged the two spellings</td><td>Counts no longer split across spellings. “USCB Corporation” and “USCB, Inc.” were left separate because we could not confirm they are the same company.</td></tr>
+  <tr><td>“In progress” complaints (19 and 997) have no final outcome yet</td><td>Kept, and shown as their own outcome</td><td>No rows removed</td></tr>
+  <tr><td>The “Untimely response” outcome (161 student loan) does not match the Timely response? flag (171 late)</td><td>Used the Timely response? flag for every “late” number</td><td>10 student loan complaints were closed with an explanation but still marked late</td></tr>
+  <tr><td>Phone, mail and referral are under 2% of each file (23 student loan complaints in all)</td><td>Reported with counts, no strong claims</td><td>One phone complaint changes the phone rate by about 14 points</td></tr>
+</table>
+<p><b>Variables kept.</b> We kept all 15 columns in the cleaned files. Product and Sub-product were not used in the analysis because each has one value per file. The main analysis uses Issue, Sub-issue, Company, State, Submitted via, the two date columns, Company response to consumer and Timely response?.</p>
+
+<h2 class="pb">4. Exploratory Data Analysis</h2>
+
+<h3>4.1 Most common values in each column</h3>
+<table>
+  <tr><th>Column</th><th>Student loan (730)</th><th>Credit card (35,912)</th></tr>
+  <tr><td>Issue</td><td>Debt not owed · 46.8%</td><td>Debt not owed · 47.4%</td></tr>
+  <tr><td>Sub-issue</td><td>Identity theft · 19.5%</td><td>Debt is not yours · 22.5%</td></tr>
+  <tr><td>Company</td><td>Nelnet · 15.6%</td><td>Resurgent Capital · 16.4%</td></tr>
+  <tr><td>State</td><td>TX · 11.5%</td><td>CA · 12.4%</td></tr>
+  <tr><td>Submitted via</td><td>Web · 96.8%</td><td>Web · 98.4%</td></tr>
+  <tr><td>Public response</td><td>None · 85.1%</td><td>None · 78.8%</td></tr>
+  <tr><td>Response to consumer</td><td>Closed with explanation · 70.4%</td><td>Closed with explanation · 70.2%</td></tr>
+  <tr><td>Timely response?</td><td>Yes · 76.6%</td><td>Yes · 98.6%</td></tr>
+</table>
+<p>Almost every column looks the same in both files. The last row is the exception: about 1 in 4 student loan complaints was answered late, against about 1 in 70 for credit cards.</p>
+
+<h3>4.2 Question 1: Which issues come up most?</h3>
+<figure>
+  <img src="../Drew/deck_charts/issues_share.png" alt="Share of complaints by issue, student loans vs credit cards">
+  <figcaption><b>Figure 2.</b> Share of each file’s complaints by issue. Blue: federal student loan debt (n = 730). Teal: credit card debt (n = 35,912).</figcaption>
+</figure>
+<p>“Attempts to collect debt not owed” is the top issue in both files, at about 47%. The rest of the issue mix is also similar. The largest difference is “took or threatened negative or legal action,” which is 10.4% of credit card complaints and 7.8% of student loan complaints. Within “debt not owed,” the top sub-issue is identity theft for student loans and “debt is not yours” for credit cards. These are closely related: if someone stole your identity, the debt is not yours.</p>
+
+<figure>
+  <img src="../Drew/deck_charts/company_comparison.png" alt="Debt not owed complaints by company, credit card file">
+  <figcaption><b>Figure 3.</b> Credit card file only. Left: number of “debt not owed” complaints by company. Right: share of each company’s own complaints that are “debt not owed,” for companies with at least 300 complaints. The three credit bureaus are in teal; the dashed line is the 47.4% overall rate.</figcaption>
+</figure>
+<p>Debt buyers such as Resurgent Capital have the most “debt not owed” complaints because they have the most complaints overall. As a share of their own complaints, the three credit bureaus (Equifax, Experian and TransUnion) stand out at 81–84%. A likely reason is that the disputed debt shows up on the consumer’s credit report. This does not show the bureaus did anything wrong, and the file has no company size to compare against.</p>
+
+<h3>4.3 Question 2: How do responses differ?</h3>
+<figure>
+  <img src="../Drew/deck_charts/outcomes_share.png" alt="Company response to consumer, by debt type">
+  <figcaption><b>Figure 4.</b> Company response to consumer, as a share of each file, with counts.</figcaption>
+</figure>
+<p>“Closed with explanation” is almost the same in both files (70.4% vs. 70.2%). The differences are in the other outcomes. Credit card complaints were much more often closed with non-monetary relief (25.8% vs. 4.8%). Student loan complaints were much more often an “untimely response” (22.1% vs. 0.8%). Monetary relief was rare in both: 1 student loan complaint and 142 credit card complaints.</p>
+<div class="key"><b>Timely response.</b> 171 of 730 student loan complaints (23.4%) were answered late, compared with 498 of 35,912 credit card complaints (1.4%). Student loan complaints were answered late about 17 times as often. The rest of the analysis tries to explain this gap.</div>
+
+<h3>4.4 Question 3: What explains the late-response gap?</h3>
+<p>We tested five explanations one at a time.</p>
+
+<p><b>The issue.</b> If student loan complaints were about harder issues, they might take longer. They are not: every student loan issue was late 17–27% of the time, and every credit card issue 1–2%. For example, “debt not owed” complaints were late 25% of the time for student loans and 1.3% for credit cards. Some student loan issues are small (for example 3 late of 11), so their order is not meaningful.</p>
+<figure>
+  <img src="../Drew/deck_charts/late_by_issue.png" alt="Share answered late by issue">
+  <figcaption><b>Figure 5.</b> Share of complaints answered late (Timely response? = No) for each issue. Left: student loans. Right: credit cards. The two panels use different scales.</figcaption>
+</figure>
+
+<p><b>The forwarding delay.</b> If the CFPB forwarded student loan complaints later, companies would have less time. That is not it either. Student loan complaints forwarded within an hour were still late 22.4% of the time (129 of 576). Long delays are linked to a higher late rate in both files, but they are rare.</p>
+<figure>
+  <img src="../Drew/deck_charts/forwarding_delay.png" alt="Share answered late by how long until the complaint was sent to the company">
+  <figcaption><b>Figure 6.</b> Share answered late, grouped by the time between “Date received” and “Date sent to company.” Counts are late complaints out of complaints in that group. The two panels use different scales.</figcaption>
+</figure>
+
+<p><b>Location.</b> The late student loan complaints come from 130 ZIP codes in 37 states, with no region standing out (chi-square test, p = 0.78).</p>
+<p><b>Submission channel.</b> 97–98% of both files came in through the web. Web complaints alone show the same gap: 23.8% late for student loans vs. 1.4% for credit cards.</p>
+<p><b>Company size.</b> Companies with more complaints are not more likely to be late. Correlation between a company’s number of complaints and its late rate: −0.06 for the 843 credit card companies, and 0.06 for the 97 student loan companies (p = 0.53). The largest student loan company, Nelnet, had 114 complaints and was never late. The file has no measure of real company size, so complaint count is only a stand-in.</p>
+
+<p><b>The company.</b> That leaves the company itself. Two company labels account for most of the late student loan responses:</p>
+<figure>
+  <img src="../Drew/deck_charts/student_late_by_company.png" alt="Late student loan responses by company label">
+  <figcaption><b>Figure 7.</b> Late responses in the federal student loan file (171 in all), by company label. Gray: the other 95 companies combined.</figcaption>
+</figure>
+<figure>
+  <img src="../Drew/deck_charts/late_gap.png" alt="Late rate with and without the two company labels">
+  <figcaption><b>Figure 8.</b> Share answered late for each debt type. Top: all complaints. Bottom: the same files without the two company labels “Servicer under contract with Federal Student Aid” and MOHELA.</figcaption>
+</figure>
+<ul>
+  <li><b>“Servicer under contract with Federal Student Aid”</b> was late on <b>108 of 108</b> complaints. This is a generic label, not the name of a specific company.</li>
+  <li><b>MOHELA</b>, a federal student loan servicer, was late on <b>45 of 66</b>.</li>
+  <li>Together they account for <b>153 of the 171</b> late student loan responses (89%).</li>
+  <li>Without these two labels, student loan complaints were late <b>3.2%</b> of the time (18 of 556), close to credit cards’ <b>1.3%</b>. Neither label appears often in the credit card file (38 complaints), so removing them barely changes the credit card rate.</li>
+</ul>
+
+<h2>5. Findings</h2>
+<ol>
+  <li><b>Issues (Question 1).</b> Both debt types have nearly the same issue mix. “Attempts to collect debt not owed” is the top issue in both (about 47%), led by identity theft for student loans and “debt is not yours” for credit cards. In the credit card file, 81–84% of complaints about the three credit bureaus are “debt not owed.”</li>
+  <li><b>Responses (Question 2).</b> About 70% of complaints in both files were closed with an explanation. Credit card complaints were more often closed with non-monetary relief, and student loan complaints were answered late about 17 times as often (23.4% vs. 1.4%).</li>
+  <li><b>What explains the gap (Question 3).</b> Not the issue, the forwarding delay, the consumer’s location, the submission channel or the number of complaints a company gets. The gap is concentrated under two company labels, which account for 89% of late student loan responses. Without them, the student loan late rate is 3.2%.</li>
+</ol>
+<p><b>What the data support and what stays uncertain.</b> The data show <i>where</i> the late responses are recorded. They do not show <i>why</i> they were late. This is an association, not proof of cause: we cannot tell whether the companies behind these labels were slower, received harder cases, or whether the generic label is assigned in a way that affects the timely flag. We did not build a predictive model; the project allows an EDA-only project, and the late-response gap was explained by grouping without one.</p>
+
+<h2>6. Limitations</h2>
+<ul>
+  <li><b>Nobody verifies complaints.</b> The CFPB does not check whether the consumer’s account is accurate. “Debt not owed” is what the consumer reported.</li>
+  <li><b>Only people who complained.</b> The data are not a sample of all borrowers or cardholders and lean toward bad experiences.</li>
+  <li><b>We do not see how complaints ended.</b> “Closed with explanation” does not include the explanation, and the CSV gives no details about non-monetary relief.</li>
+  <li><b>Labels hide companies.</b> “Servicer under contract with Federal Student Aid” does not name a company we can look up, so we cannot say which servicer was late.</li>
+  <li><b>No company size.</b> Complaint counts cannot rank companies, because we do not know how many customers each company has.</li>
+  <li><b>Small groups.</b> The student loan file has only 730 complaints. Phone, mail and referral complaints (23 in all), monetary relief (1) and some issues are too small for firm conclusions.</li>
+  <li><b>One year only.</b> We cannot tell whether the pattern held in earlier years.</li>
+</ul>
+
+<h2>7. Recommendations</h2>
+<ul>
+  <li><b>Compare percentages, not counts.</b> Anyone comparing complaint data across products should use rates within each group and show the counts, since raw totals here would mostly describe credit cards.</li>
+  <li><b>Look at the two labels first.</b> Anyone investigating slow responses to student loan debt collection complaints should start with the complaints filed under “Servicer under contract with Federal Student Aid” and MOHELA, where 89% of the late responses are.</li>
+  <li><b>Name the company.</b> The CFPB could publish which servicer is behind the generic Federal Student Aid label, so consumers and researchers can see who is responsible.</li>
+  <li><b>Do not judge companies by complaint counts.</b> Debt buyers and credit bureaus top the counts mostly because of their volume and role, not necessarily because of worse conduct.</li>
+</ul>
+<p><b>Additional data that would help:</b> the real servicer behind the generic label; each company’s number of customers or accounts; the response deadline and how the timely flag is set; how complaints were resolved; and earlier years of the same exports to see if the pattern repeats.</p>
+
+<h2>8. Sources</h2>
+<ol class="small">
+  <li>Consumer Financial Protection Bureau. <i>Consumer Complaint Database</i>, debt collection complaints, sub-products “Credit card debt” and “Federal student loan debt,” received October 27, 2025 – October 26, 2026. <a href="https://www.consumerfinance.gov/data-research/consumer-complaints/">consumerfinance.gov/data-research/consumer-complaints</a></li>
+  <li>Consumer Financial Protection Bureau. <i>Consumer Complaint Database: field definitions and data-use notes.</i> <a href="https://www.consumerfinance.gov/complaint/data-use/">consumerfinance.gov/complaint/data-use</a></li>
+  <li>Kuzmin, K. <i>Final Project Description</i>, <i>Project Guidelines</i> and <i>Project Examples</i> (example 4), DSCI 3780, Fall 2026.</li>
+  <li>Group 7 repository with raw data, cleaned data, notebooks and chart code: <a href="https://github.com/DrewThomasson/Data-Science-Group-7-project">github.com/DrewThomasson/Data-Science-Group-7-project</a></li>
+</ol>
+
+<h2>9. Member Contributions</h2>
+<table>
+  <tr><th style="width:24%">Member</th><th>Contribution</th></tr>
+  <tr><td>Andrew (Drew) Thomasson</td><td>Set up the GitHub repository. Analyzed the federal student loan file (<code>Drew/Federal_Student_Loan_Debt_Complaints.ipynb</code>), found the late-response gap and traced it to the two company labels. Made the presentation charts (<code>Drew/deck_charts.py</code>) and assembled the slides and this report.</td></tr>
+  <tr><td>Munim Rahman</td><td>Profiled the federal student loan file: shape, column types, unique values, missing values, duplicate columns and issue counts (<code>Munim Rahman (DSCI 3780 Project)/Type.ipynb</code>). Presented the dataset, columns and limitations.</td></tr>
+  <tr><td>Zarek Johnson</td><td>Cleaned the credit card file and wrote the preparation log (<code>ZJ_Project/Credit_Card_Debt_Cleaning.ipynb</code>). Explored missing values, issues, sub-issues, companies and the credit bureaus, extreme forwarding delays and small groups (<code>ZJ_Project/Credit_Card_Debt_Observations.ipynb</code>). Documented the blank rows in the raw file.</td></tr>
+  <tr><td>Sami Momin</td><td>Checked duplicates and timely-response values, tested company size against late rate, and computed late rates by issue for both files (<code>Sami Momin Data Science/Credit Card Debt.ipynb</code>). Removed blank rows from the student loan copy and presented the issue and late-by-issue results.</td></tr>
+</table>
+
+</body>
+</html>

@@ -1,0 +1,8 @@
+<section id="raw-excel" class="foot">
+<p class="eyebrow">Preparation · The raw file</p>
+<h2>What a downloaded copy looked like in Excel</h2>
+<img class="shot" src="/_blob/61a1348eac0a8a0703551facb1ed2ef6" alt="Screenshot of credit_card_debt.csv open in Excel. Rows 2, 4, 6 and so on are empty, so a blank row sits after every complaint. The Company public response and Tags columns show the word None in most rows.">
+<p class="takeaway">A <b>blank row after every complaint</b>. And columns like Tags hold the word <b>“None”</b> instead of being empty; pandas treats “None” as missing, so Tags shows up as about 88% missing.</p>
+<p class="footer">credit_card_debt.csv in Excel, rows 1–18. Not every copy did this: the files in our repo have no blank rows.</p>
+<aside>[Speaker: Zarek] This is one of our downloaded copies open in Excel. Every other row is empty. Sami saw the same thing in his student loan copy; other copies, including the ones in our GitHub repo, don’t have it, so it may come from how the file was downloaded or opened. The empty rows hold no complaint, so dropping them loses nothing. Second thing: look at the Tags column. It says “None” for most rows. When pandas loads the file, it reads the text “None” as a missing value, so a missing-value count says Tags is about 88% missing, when really it means “no tag.” That’s why we had to decide what a blank means before counting anything.</aside>
+</section>

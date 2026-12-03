@@ -1,0 +1,14 @@
+<section id="quality" class="alt foot">
+<p class="eyebrow">Preparation</p>
+<h2>Cleaning choices that affect the results</h2>
+<table>
+<tr><th style="width:48%">What we found</th><th>What we did</th></tr>
+<tr><td>Some downloaded copies had a blank row after every complaint</td><td>Dropped the empty rows; no complaints lost</td></tr>
+<tr><td>No duplicate complaint IDs in either file</td><td>Nothing removed</td></tr>
+<tr><td>Public response “None”: 85% student, 79% credit card</td><td>Labeled “no public response,” not dropped</td></tr>
+<tr><td>Phone, mail, referral: under 2% of each file</td><td>Shown with counts; no strong claims</td></tr>
+</table>
+<p class="takeaway">We labeled blanks instead of deleting rows: dropping every row with a blank would remove about 97% of the credit card file.</p>
+<p class="footer">Cleaning steps: ZJ_Project/Credit_Card_Debt_Cleaning.ipynb · Drew/Federal_Student_Loan_Debt_Complaints.ipynb</p>
+<aside>[Speaker: Zarek] This follows Zarek’s cleaning notebook. We didn’t delete records just because they had a blank. Most companies don’t give a public response, so if we had counted “None” as missing and dropped those rows, we’d have lost almost the whole credit card file. Instead we labeled it “no public response.” The only rows we removed were the empty ones from the last slide, which held no complaints. Late means the Timely response column says No.</aside>
+</section>
