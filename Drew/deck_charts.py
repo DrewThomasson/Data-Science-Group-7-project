@@ -6,7 +6,8 @@ Writes PNGs to Drew/deck_charts/
 Each chart is drawn at the size of its box on a 1920x1080 slide (WIDE = 1664x520 px,
 SHORT = 1664x440 px) so the text lands at about 24 px on the slide. Backgrounds are
 transparent so the charts sit on either slide color.
-Colors: blue = federal student loan debt, orange = credit card debt.
+Colors: blue = federal student loan debt, teal = credit card debt (neighbors on the color
+wheel, not opposites; checked for colorblind separation and contrast).
 """
 from pathlib import Path
 from textwrap import fill
@@ -20,8 +21,8 @@ project = here.parent / "Project"
 out_dir = here / "deck_charts"
 out_dir.mkdir(exist_ok=True)
 
-BLUE, ORANGE, GRAY = "#257de0", "#f47230", "#9c9c9c"
-BUREAU = "#1b64be"
+BLUE, TEAL, GRAY = "#2a5db0", "#2e9e8f", "#9c9c9c"
+BUREAU = TEAL
 INK, INK2, GRID = "#14213D", "#4A5568", "#D9DEE6"
 TOP_LABELS = ["Servicer under contract with Federal Student Aid", "MOHELA"]
 
@@ -46,7 +47,7 @@ def load(name):
 
 
 student, card = load("federal_student_loan_debt"), load("credit_card_debt")
-data = {"Federal student loan debt": (student, BLUE), "Credit card debt": (card, ORANGE)}
+data = {"Federal student loan debt": (student, BLUE), "Credit card debt": (card, TEAL)}
 
 
 def style(ax):
@@ -104,7 +105,7 @@ ax.legend(loc="lower right", frameon=False)
 save(fig, "outcomes_share.png")
 
 # 3. Late-response rate: all companies vs excluding the two labels
-rows = ["All companies", "Excluding FSA servicer\nlabel and MOHELA"]
+rows = ["All companies", "Without the two\ncompany labels"]
 series = {}
 for name, (d, color) in data.items():
     rest = d.loc[~d["Company"].isin(TOP_LABELS)]
@@ -211,3 +212,33 @@ axes[1].axvline(overall, color=INK2, linestyle="--", linewidth=1.5)
 axes[1].set_ylim(len(top_rate) - 0.5, -1.3)
 axes[1].text(overall, -0.85, f" all companies {overall:.1%}", fontsize=LABEL - 1, color=INK2, va="center")
 save(fig, "company_comparison.png")
+
+# 7. Forwarding delay: late rate by time from "Date received" to "Date sent to company"
+bins = [-1, 1 / 24, 1, 7, 30, 10**6]
+buckets = ["Under 1 hour", "1 hour – 1 day", "1 – 7 days", "7 – 30 days", "Over 30 days"]
+fig, axes = plt.subplots(1, 2, figsize=WIDE, layout="constrained", sharey=True)
+for ax, (name, (d, color)) in zip(axes, data.items()):
+    d = d.copy()
+    gap = (pd.to_datetime(d["Date sent to company"]) - pd.to_datetime(d["Date received"])).dt.total_seconds() / 86400
+    d["bucket"] = pd.cut(gap, bins, labels=buckets)
+    frames = {"All companies": (d, color),
+              "Without the two labels": (d.loc[~d["Company"].isin(TOP_LABELS)], GRAY)}
+    xmax = 0
+    for i, (label, (f, c)) in enumerate(frames.items()):
+        g = f.groupby("bucket", observed=False)["late"].agg(late="sum", n="count")
+        g["rate"] = g["late"] / g["n"]
+        xmax = max(xmax, g["rate"].max())
+        pos = [p + (i - 0.5) * 0.42 for p in range(len(buckets))]
+        bars = ax.barh(pos, g["rate"], height=0.38, color=c, label=label)
+        for b, (_, r) in zip(bars, g.iterrows()):
+            ax.text(b.get_width(), b.get_y() + b.get_height() / 2,
+                    f"  {r['rate']:.1%}  ({int(r['late'])} of {int(r['n']):,})", va="center", fontsize=LABEL - 3, color=INK)
+    ax.set_xlim(0, xmax * 2.0)
+    ax.set_title(f"{name} (n={len(d):,})", loc="left", fontsize=18, fontweight="bold", color=INK)
+    ax.xaxis.set_major_formatter(PercentFormatter(1, decimals=0 if xmax > 0.1 else 1))
+    ax.locator_params(axis="x", nbins=4)
+    ax.legend(loc="upper right", frameon=False, fontsize=15)
+    style(ax)
+axes[0].set_yticks(range(len(buckets)), buckets)
+axes[0].invert_yaxis()
+save(fig, "forwarding_delay.png")
